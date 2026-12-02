@@ -22,11 +22,10 @@ def load_data():
         return None
 
     try:
-        # Odczytujemy wszystkie pasma do pamięci, żeby zamknąć plik zaraz po
-        # wczytaniu i nie uzależniać dalszej pracy od otwartego uchwytu.
         with rasterio.open(path) as dataset:
             layer = {
                 "data": dataset.read(),
+                "profile": dataset.profile,
                 "crs": dataset.crs,
                 "transform": dataset.transform,
                 "bounds": dataset.bounds,
