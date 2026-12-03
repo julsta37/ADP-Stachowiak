@@ -1,3 +1,8 @@
+import os
+
+os.environ.pop("PROJ_LIB", None)
+os.environ.pop("PROJ_DATA", None)
+
 from src.create_window import create_window
 from src.create_menu_option import create_menu_option
 from src.update_menu import update_menu
