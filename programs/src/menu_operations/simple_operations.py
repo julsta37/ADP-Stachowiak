@@ -1,7 +1,12 @@
 import tkinter as tk
-from tkinter import filedialog
+from tkinter import messagebox
 
-from src.data_service import get_layer
+import numpy as np
+from rasterio.crs import CRS
+from rasterio.transform import array_bounds
+from rasterio.warp import Resampling, calculate_default_transform, reproject
+
+from src.data_service import get_layer, set_layer
 
 
 def simple_operations():
@@ -11,86 +16,87 @@ def simple_operations():
         return
 
     window = tk.Toplevel()
-    window.title("Proste operacje")
-    window.geometry("400x350")
+    window.title("Zmiana CRS")
+    window.geometry("360x140")
 
-    operation = tk.StringVar(value="buffer")
-    threshold = tk.StringVar()
-
-    tk.Label(window, text="Operacja:").pack()
-
-    tk.OptionMenu(
+    tk.Label(
         window,
-        operation,
-        "buffer",
-        "convex hull",
-        "simplify",
-        "centroid"
-    ).pack()
+        text="Docelowy układ współrzędnych (np. EPSG:2180):",
+        wraplength=340,
+    ).pack(padx=10, pady=(15, 5))
 
-    threshold_frame = tk.Frame(window)
-    tk.Label(threshold_frame, text="Threshold:").pack()
-    tk.Entry(threshold_frame, textvariable=threshold).pack()
-    threshold_description = tk.Label(
-        threshold_frame,
-        wraplength=360,
-        justify="left"
-    )
-    threshold_description.pack(pady=5)
+    destination_crs = tk.StringVar()
+    tk.Entry(window, textvariable=destination_crs).pack(padx=10, fill="x")
 
-    def update_threshold_visibility(*_):
-        selected_operation = operation.get()
+    def change_crs():
+        try:
+            source_crs = CRS.from_user_input(layer["crs"])
+            target_crs = CRS.from_user_input(destination_crs.get())
 
-        if selected_operation in ("buffer", "simplify"):
-            if selected_operation == "buffer":
-                threshold_description.config(
-                    text=(
-                        "Buffer: odległość, o jaką geometria zostanie "
-                        "powiększona lub pomniejszona, wyrażona w jednostkach "
-                        "układu współrzędnych."
-                    )
+            if source_crs == target_crs:
+                messagebox.showinfo(
+                    "Zmiana CRS",
+                    "Raster jest już zapisany w tym układzie współrzędnych.",
+                    parent=window,
                 )
-            else:
-                threshold_description.config(
-                    text=(
-                        "Simplify: tolerancja upraszczania geometrii. "
-                        "Większa wartość może usunąć więcej szczegółów. "
-                        "Wartość jest wyrażona w jednostkach układu współrzędnych."
-                    )
+                return
+
+            transform, width, height = calculate_default_transform(
+                source_crs,
+                target_crs,
+                layer["width"],
+                layer["height"],
+                *layer["bounds"],
+            )
+
+            output = np.zeros(
+                (layer["count"], height, width),
+                dtype=layer["data"].dtype,
+            )
+            for band_index in range(layer["count"]):
+                reproject(
+                    source=layer["data"][band_index],
+                    destination=output[band_index],
+                    src_transform=layer["transform"],
+                    src_crs=source_crs,
+                    src_nodata=layer["nodata"],
+                    dst_transform=transform,
+                    dst_crs=target_crs,
+                    dst_nodata=layer["nodata"],
+                    resampling=Resampling.nearest,
                 )
-            threshold_frame.pack()
-        else:
-            threshold_frame.pack_forget()
 
-    operation.trace_add("write", update_threshold_visibility)
-    update_threshold_visibility()
+            updated_layer = layer.copy()
+            updated_layer.update(
+                data=output,
+                crs=target_crs,
+                transform=transform,
+                bounds=array_bounds(height, width, transform),
+                width=width,
+                height=height,
+            )
+            updated_profile = layer["profile"].copy()
+            updated_profile.update(
+                crs=target_crs,
+                transform=transform,
+                width=width,
+                height=height,
+            )
+            updated_layer["profile"] = updated_profile
+        except Exception as error:
+            messagebox.showerror(
+                "Błąd zmiany CRS",
+                f"Nie udało się zmienić układu współrzędnych:\n{error}",
+                parent=window,
+            )
+            return
 
-    def execute():
-        result = layer.copy()
-        
-        if operation.get() == "buffer":
-            result["geometry"] = layer.geometry.buffer(float(threshold.get()))
-
-        elif operation.get() == "convex hull":
-            result["geometry"] = layer.geometry.convex_hull
-
-        elif operation.get() == "simplify":
-            result["geometry"] = layer.geometry.simplify(float(threshold.get()))
-
-        elif operation.get() == "centroid":
-            result["geometry"] = layer.geometry.centroid
-
-        path = filedialog.asksaveasfilename(
-            defaultextension=".geojson",
-            filetypes=[("GeoJSON", "*.geojson")]
+        set_layer(updated_layer)
+        messagebox.showinfo(
+            "Zmiana CRS",
+            f"Zmieniono układ współrzędnych na {target_crs}.",
+            parent=window,
         )
+        window.destroy()
 
-        if path:
-            result.to_file(path)
-            window.destroy()
-
-    tk.Button(
-        window,
-        text="Wykonaj",
-        command=execute
-    ).pack()
+    tk.Button(window, text="Zmień CRS", command=change_crs).pack(pady=12)

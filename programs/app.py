@@ -14,7 +14,7 @@ window, canvas = create_window()
 create_menu_option(canvas, 300, "Wczytaj warstwę", lambda: load_data_and_remember_outcome(), lambda: update_menu(canvas))
 create_menu_option(canvas, 335, "Wyświetl warstwę", lambda: show_layer())
 create_menu_option(canvas, 370, "Wyświetl informacje o warstwie", lambda: show_layer_info())
-create_menu_option(canvas, 405, "Proste operacje", lambda: simple_operations())
+create_menu_option(canvas, 405, "Zmiana CRS", lambda: simple_operations())
 create_menu_option(canvas, 440, "Zapisz warstwę", lambda: save_data())
 create_menu_option(canvas, 475, "Zamknij program", lambda: close_program(window))
 
