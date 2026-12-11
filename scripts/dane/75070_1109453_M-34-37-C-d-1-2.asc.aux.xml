@@ -1,0 +1,15 @@
+<PAMDataset>
+  <Metadata>
+    <MDI key="AREA_OR_POINT">Point</MDI>
+  </Metadata>
+  <PAMRasterBand band="1">
+    <Metadata>
+      <MDI key="STATISTICS_APPROXIMATE">YES</MDI>
+      <MDI key="STATISTICS_MINIMUM">175.39</MDI>
+      <MDI key="STATISTICS_MAXIMUM">192.33</MDI>
+      <MDI key="STATISTICS_MEAN">180.27847814793</MDI>
+      <MDI key="STATISTICS_STDDEV">2.4941260645874</MDI>
+      <MDI key="STATISTICS_VALID_PERCENT">96.85</MDI>
+    </Metadata>
+  </PAMRasterBand>
+</PAMDataset>
