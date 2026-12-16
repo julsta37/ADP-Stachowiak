@@ -1,5 +1,7 @@
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.colors import BoundaryNorm, ListedColormap
+from matplotlib.patches import Patch
 
 from src.data_service import get_layer
 
@@ -12,6 +14,42 @@ def show_layer():
 
     data = np.asarray(layer["data"])
     if data.ndim != 3 or data.shape[0] == 0:
+        return
+
+    figure = plt.figure("Warstwa rastrowa")
+    figure.clear()
+
+    is_dominant_channel_classification = (
+        layer.get("classification") == "dominant_channel" and data.shape[0] == 1
+    )
+    if is_dominant_channel_classification:
+        class_colors = ["#808080", "#e53935", "#43a047", "#1e88e5"]
+        class_labels = [
+            "0 - remis / NoData",
+            "1 - czerwony",
+            "2 - zielony",
+            "3 - niebieski",
+        ]
+        color_map = ListedColormap(class_colors)
+        normalization = BoundaryNorm(np.arange(-0.5, 4.5), color_map.N)
+
+        plt.imshow(
+            data[0],
+            cmap=color_map,
+            norm=normalization,
+            origin="upper",
+            interpolation="nearest",
+        )
+        plt.legend(
+            handles=[
+                Patch(facecolor=color, label=label)
+                for color, label in zip(class_colors, class_labels)
+            ],
+            loc="upper right",
+        )
+        plt.axis("off")
+        plt.tight_layout()
+        plt.show()
         return
 
     nodata = layer.get("nodata")
@@ -39,7 +77,6 @@ def show_layer():
         image = stretch(data[0])
         cmap = "gray"
 
-    plt.figure("Warstwa rastrowa")
     plt.imshow(image, cmap=cmap, origin="upper")
     plt.axis("off")
     plt.tight_layout()
